@@ -18,6 +18,10 @@
 ![Repository overview](./docs/Images/overall-workflow.png)
 
 <p align="center">
+  <img src="./docs/Images/tasks_showcase.gif" alt="Object detection, pose estimation, segmentation and classification">
+</p>
+
+<p align="center">
   <img src="./docs/Images/support-runtime-precision.png" alt="Supported runtime and precision combinations" width="420">
   <br>
   <strong>New in v1.0.0:</strong> QAIRT offline conversion with INT8, W8A16 and FP16 support!!
