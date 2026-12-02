@@ -35,6 +35,7 @@ except Exception:
 from yolo_models.common import (
     QAIRT_CALIBRATION_METHODS,
     build_qairt_context_binary,
+    check_pt_task,
     export_traced_model_to_onnx,
     finalize_downloaded_onnx_artifact,
     load_calibration_images,
@@ -42,15 +43,6 @@ from yolo_models.common import (
     run_qairt_tool,
     write_qairt_calibration_inputs,
 )
-
-
-YOLOV11_TEST_DEFAULTS = {
-    "default_flow": "default",
-    "conf_thres": 0.25,
-    "iou_thres": 0.6,
-    "topk": 300,
-    "max_det": 100,
-}
 
 
 def _require_qc_deps(need_hub: bool = True) -> None:
@@ -187,6 +179,7 @@ class YoloV11Pipeline:
         input_hw = 640
         input_shape = (1, input_hw, input_hw, 3)
         y = YOLO(model_path)
+        check_pt_task(y, "detect", supported=("detect",))
         core = y.model.eval()
         torch_model = Yolo11BoxesScoresWrapper(core).eval()
         example = torch.rand(input_shape, dtype=torch.float32)
@@ -398,6 +391,7 @@ class YoloV11Pipeline:
 
         # 1) Load Ultralytics model
         y = YOLO(model_path)
+        check_pt_task(y, "detect", supported=("detect",))
         core = y.model.eval()
 
         # 2) Wrap to export boxes + scores only
