@@ -35,6 +35,7 @@ except Exception:
 from yolo_models.common import (
     QAIRT_CALIBRATION_METHODS,
     build_qairt_context_binary,
+    check_pt_task,
     export_traced_model_to_onnx,
     finalize_downloaded_onnx_artifact,
     load_calibration_images,
@@ -295,6 +296,7 @@ class YoloV26Pipeline:
         input_hw = 640
         input_shape = (1, input_hw, input_hw, 3)
         y = YOLO(model_path)
+        check_pt_task(y, task)
         core = y.model.eval()
         torch_model = Yolo26RawBranch8400Wrapper(
             core, branch_key=qc_head, task=task
@@ -534,6 +536,7 @@ class YoloV26Pipeline:
 
         # 1) Load Ultralytics model
         y = YOLO(model_path)
+        check_pt_task(y, task)
         core = y.model.eval()
 
         # 2) Wrap to export selected raw branch tensors

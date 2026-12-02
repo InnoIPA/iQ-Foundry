@@ -77,6 +77,33 @@ def require_qc_deps(family: str, need_hub: bool = True) -> None:
 # ----------------------------
 # Calibration loader
 # ----------------------------
+class PtTaskMismatch(ValueError):
+    """The task stored in a .pt is not the task qc was asked to build (see check_pt_task)."""
+
+
+def check_pt_task(model, task: str, supported: tuple[str, ...] | None = None) -> None:
+    """Stop when the task stored in an Ultralytics .pt is not the task that qc will build.
+
+    Without this a pose or segment .pt run with the default `--task detect` silently gives a
+    detect-only model. `model` is the loaded `YOLO(...)` object (its `.task` is detect, pose,
+    segment, classify or obb). `supported` lists the tasks the --type accepts, when it is not
+    every task.
+    """
+    pt_task = getattr(model, "task", None)
+    if pt_task is None or pt_task == task:
+        return
+    if supported is not None and pt_task not in supported:
+        raise PtTaskMismatch(
+            f"This .pt is a {pt_task} model, which this --type does not support "
+            f"(supported: {', '.join(supported)})."
+        )
+    note = " (the default when --task is not given)" if task == "detect" else ""
+    raise PtTaskMismatch(
+        f"This .pt is a {pt_task} model, but the task is {task}{note}. "
+        f"Re-run with --task {pt_task}."
+    )
+
+
 def load_calibration_images(
     images_dir: str, input_hw: int, max_images: int = 200, preprocess=None
 ) -> list[np.ndarray]:

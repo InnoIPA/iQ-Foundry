@@ -231,7 +231,7 @@ Checking the answers:
 - A path containing `:` (other than a `C:\` drive) cannot be used by Docker; ask the user to
   move or rename it.
 - For eval/test without qc, work out the runtime from the converted model: `.tflite` → litert,
-  `.onnx` / `.onnx.zip` → onnx, `.bin` → qairt. Files made by qc are named
+  `.onnx` → onnx, `.bin` → qairt. Files made by qc are named
   `<type>[_<task>]_<runtime>_<precision>_<time>.<ext>` (`_<task>` only when the task is not detect, e.g. `yolov26_pose_litert_int8_<time>.tflite`); otherwise ask which precision it is.
 - Data for tasks other than detect (eval): **pose** needs a COCO keypoints `.json` that lists only
   the pictures in the picture folder; **segment** a COCO instances `.json` with `segmentation`;

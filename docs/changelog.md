@@ -38,6 +38,9 @@
 ### fixes
 - `configure eval` for `resnet50` asked for `--annotations`, which classification does not use, and never asked for the `--yaml` it needs. It now asks for and saves `--yaml`, and `run` checks for it before starting the container.
 - The regression runner's input check counted only the pictures directly in the classification image folder, so classify eval was reported as having no pictures. It now counts the pictures in the class sub-folders.
+- `eval` for `resnet50` with more classes than `--max-images` used only the first `--max-images` class folders. It now takes one picture from every k-th class, so the pictures come from the whole class list.
+- `qc` for a pose or segmentation `.pt` without `--task` silently built a detect-only model. It now stops with a one-line `[error]` that says to re-run with the `--task` that matches the `.pt`.
+- The `eval` and `test` docs said an `.onnx.zip` can be passed. They now say to pass the `.onnx` file that `qc` produced, with its `.data` file next to it.
 
 ## v1.0.0
 

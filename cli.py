@@ -369,7 +369,7 @@ def _help_precision_note() -> str:
 
 def _help_converted_model_note() -> str:
     return (
-        "Required; .tflite (litert), .onnx or .onnx.zip (onnx), "
+        "Required; .tflite (litert), .onnx (onnx), "
         "or .bin context binary (qairt)"
     )
 
@@ -1384,6 +1384,8 @@ def is_iq9_runtime() -> bool:
 
 
 def _run_qc_mode(args: argparse.Namespace) -> None:
+    from yolo_models.common import PtTaskMismatch
+
     pipe = get_pipeline(args.type)
     if not args.model:
         raise SystemExit("[error] qc requires --model")
@@ -1431,17 +1433,20 @@ def _run_qc_mode(args: argparse.Namespace) -> None:
     Path(effective_output).parent.mkdir(parents=True, exist_ok=True)
     # Pipelines that only do detection have no task argument; pass it only when it matters.
     task_kwargs = {} if args.task == DEFAULT_TASK else {"task": args.task}
-    pipe.convert(
-        model_path=args.model,
-        output_path=effective_output,
-        runtime=args.runtime,
-        precision=args.precision,
-        calib_dir=args.calib_dir,
-        max_calib=args.max_calib,
-        qc_head=effective_qc_head,
-        qc_quant_scheme=effective_qc_quant_scheme,
-        **task_kwargs,
-    )
+    try:
+        pipe.convert(
+            model_path=args.model,
+            output_path=effective_output,
+            runtime=args.runtime,
+            precision=args.precision,
+            calib_dir=args.calib_dir,
+            max_calib=args.max_calib,
+            qc_head=effective_qc_head,
+            qc_quant_scheme=effective_qc_quant_scheme,
+            **task_kwargs,
+        )
+    except PtTaskMismatch as exc:
+        raise SystemExit(f"{color_text('[error] ' + str(exc), ANSI_RED)}") from exc
     print(f"[ok] wrote: {resolve_output_display_path(effective_output)}")
 
 

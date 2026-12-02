@@ -29,11 +29,13 @@ model preserves the expected quality before moving to broader testing or deploym
 | --- | --- | --- |
 | `litert` | `int8` | `.tflite` |
 | `litert` | `fp32` | `.tflite` |
-| `onnx` | `fp32` | `.onnx` or compatible `.onnx.zip` bundle |
-| `onnx` | `w8a16` | `.onnx` or compatible `.onnx.zip` bundle |
+| `onnx` | `fp32` | `.onnx`, with its `.data` file next to it |
+| `onnx` | `w8a16` | `.onnx`, with its `.data` file next to it |
 | `qairt` | `int8` | `.bin` HTP context binary |
 | `qairt` | `w8a16` | `.bin` HTP context binary |
 | `qairt` | `fp16` | `.bin` HTP context binary |
+
+For ONNX, pass the `.onnx` file that `qc` produced. Keep its `.data` file in the same folder, with the same name. Do not pass a `.onnx.zip`, for any task or mode.
 
 For host setup, start from [README.md](../README.md) and choose either
 [Ubuntu_host.md](../Ubuntu_host.md) or [Windows_host.md](../Windows_host.md).
@@ -209,7 +211,7 @@ In the current implementation:
 - `--reference-model` pointing to the reference `.pt` model
 - `--converted-model` pointing to the converted model:
   - LiteRT: `.tflite`
-  - ONNX Runtime: `.onnx` or compatible `.onnx.zip`
+  - ONNX Runtime: `.onnx`, with its `.data` file next to it
   - QAIRT: `.bin` HTP context binary
 
 When you use the wrapper, pass the path flags directly or save them first through
@@ -296,7 +298,7 @@ always uses its default head and ignores `--fp-head`.
 | `--yaml` | Class names in the model's output order. `classify` only. | Required for `classify` |
 | `--images` | Path to the image directory referenced by the annotations file. | Required |
 | `--reference-model` | Path to the reference `.pt` model used as the quality baseline. | Required |
-| `--converted-model` | Path to the converted `.tflite`, `.onnx`, compatible `.onnx.zip`, or `.bin` (QAIRT) model. | Required |
+| `--converted-model` | Path to the converted `.tflite`, `.onnx`, or `.bin` (QAIRT) model. | Required |
 | `--output_text` | Path for the text report. | `out/eval_results/<task>/<type>/<type>_eval_result_<runtime>_<precision>_<timestamp>.txt` |
 | `--conf` | Pre-NMS confidence threshold used during postprocess for both the reference and converted model paths. | `0.25` |
 | `--fp-head` | Reference output branch override for `yolov10` and `yolov26`; use `one2one` when the converted model was created with `--qc-head one2one`. `yolov11` always uses `default`. | `one2many` for `yolov10` and `yolov26`, `default` for `yolov11` |
@@ -316,6 +318,5 @@ always uses its default head and ignores `--fp-head`.
 
 - For `classify`, the YOLO options `--conf`, `--nms`, `--max-det`, `--fp-head` and `--topk` do not apply; giving one stops the run with an error.
 - `eval` uses `--reference-model` and `--converted-model`. The old `--fp-model` and `--int-model` flags are deprecated and rejected.
-- ONNX Runtime candidate paths accept `.onnx` and compatible `.onnx.zip` bundles. QAIRT candidate
-paths accept the `.bin` context binary produced by `qc` mode, and provision nothing on the target. Bundles are extracted automatically before evaluation.
+- QAIRT candidate paths accept the `.bin` context binary produced by `qc` mode, and provision nothing on the target.
 - It is recommended to start with the default settings. For `yolov10` and `yolov26`, if the converted model was produced with `--qc-head one2one`, update `--fp-head` to `one2one` so the reference path matches the converted model.

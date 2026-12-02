@@ -15,7 +15,7 @@ and to explain problems in plain words.
 | Runtime | Precisions | qc output |
 |---|---|---|
 | litert | int8, fp32 | `.tflite` |
-| onnx | fp32, w8a16 | `.onnx` (eval and test also take `.onnx.zip`) |
+| onnx | fp32, w8a16 | `.onnx` |
 | qairt | int8, w8a16, fp16 | `.bin` |
 
 **How conversion happens:**

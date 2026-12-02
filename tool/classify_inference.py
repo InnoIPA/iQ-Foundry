@@ -79,7 +79,11 @@ def list_images(directory: Path) -> list[Path]:
 
 
 def collect_labeled_images(images_dir: Path, class_names: list[str], max_images: int | None):
-    """[(image path, class id)] from images_dir/<class name>/*, spread evenly over the classes."""
+    """[(image path, class id)] from images_dir/<class name>/*, spread evenly over the classes.
+
+    Takes one picture from every class in turn. With more classes than max_images, it takes one
+    picture from every k-th class (k = ceil(classes / max_images)) instead.
+    """
     folders = sorted(p for p in images_dir.iterdir() if p.is_dir())
     unknown = [p.name for p in folders if p.name not in class_names]
     if not folders or unknown:
@@ -88,8 +92,13 @@ def collect_labeled_images(images_dir: Path, class_names: list[str], max_images:
             f"{'no class folders in ' + str(images_dir) if not folders else 'not in the yaml: ' + ', '.join(unknown[:5])}"
         )
     per_class = [(class_names.index(p.name), list_images(p)) for p in folders]
+    subsampled = bool(max_images) and max_images < len(per_class)
+    if subsampled:
+        # More classes than pictures: take every k-th class (sorted order), so the pictures
+        # come from all over the class list instead of only its first max_images classes.
+        per_class = per_class[:: -(-len(per_class) // max_images)]
     picked, depth = [], 0
-    while len(picked) < (max_images or float("inf")):
+    while len(picked) < (max_images or float("inf")) and not (subsampled and depth):
         round_ = [(path[depth], cid) for cid, path in per_class if depth < len(path)]
         if not round_:
             break

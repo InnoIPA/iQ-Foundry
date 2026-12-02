@@ -39,11 +39,13 @@ It is used to:
 | --- | --- | --- |
 | `litert` | `int8` | `.tflite` |
 | `litert` | `fp32` | `.tflite` |
-| `onnx` | `fp32` | `.onnx` or compatible `.onnx.zip` bundle |
-| `onnx` | `w8a16` | `.onnx` or compatible `.onnx.zip` bundle |
+| `onnx` | `fp32` | `.onnx`, with its `.data` file next to it |
+| `onnx` | `w8a16` | `.onnx`, with its `.data` file next to it |
 | `qairt` | `int8` | `.bin` HTP context binary |
 | `qairt` | `w8a16` | `.bin` HTP context binary |
 | `qairt` | `fp16` | `.bin` HTP context binary |
+
+For ONNX, pass the `.onnx` file that `qc` produced. Keep its `.data` file in the same folder, with the same name. Do not pass a `.onnx.zip`, for any task or mode.
 
 For host setup, start from [README.md](../README.md) and choose either
 [Ubuntu_host.md](../Ubuntu_host.md) or [Windows_host.md](../Windows_host.md).
@@ -118,9 +120,8 @@ The current `test` pipeline works as follows:
 1. Validate the converted model path, class-name YAML file, and image input.
 2. Validate the selected `--runtime` and `--precision` combination.
 3. Resolve the effective postprocess settings from the selected model type and any CLI overrides.
-4. If the ONNX input is a compatible `.onnx.zip` bundle, extract the `.onnx` entrypoint and any required sidecar data before execution.
-5. Run inference on EXMP-Q911 (Qualcomm QCS9075), either through ADB from the host or directly on the device.
-6. Postprocess the raw outputs and write annotated images, detection `.txt` files, and `classes.txt`.
+4. Run inference on EXMP-Q911 (Qualcomm QCS9075), either through ADB from the host or directly on the device.
+5. Postprocess the raw outputs and write annotated images, detection `.txt` files, and `classes.txt`.
 
 ## ADB Mode vs Direct On-Device Mode
 
@@ -270,7 +271,7 @@ Detection is the default. Add `--task` for pose and segmentation. `resnet50` alw
   `litert` + `int8`/`fp32`, `onnx` + `fp32`/`w8a16`, `qairt` + `int8`/`w8a16`/`fp16`
 - `--model` pointing to the converted model:
   - LiteRT: `.tflite`
-  - ONNX Runtime: `.onnx` or compatible `.onnx.zip`
+  - ONNX Runtime: `.onnx`, with its `.data` file next to it
   - QAIRT: `.bin` HTP context binary
 - `--yaml` pointing to the class-name YAML file, see [Class-Name YAML](#class-name-yaml)
 - exactly one of:
@@ -316,7 +317,7 @@ These defaults are shared across LiteRT, ONNX Runtime, and QAIRT paths.
 | `--task` | Select the task. | `detect`, `pose`, `segment`, `classify` | `detect`, or `classify` for `resnet50` |
 | `--runtime` | Select the deployment runtime. | `litert`, `onnx`, `qairt` | Required |
 | `--precision` | Select the deployment precision. | `fp32`, `int8`, `w8a16`, `fp16` | Required |
-| `--model` | Path to the converted model. | `.tflite`, `.onnx`, `.onnx.zip`, `.bin` | Required |
+| `--model` | Path to the converted model. | `.tflite`, `.onnx`, `.bin` | Required |
 | `--yaml` | Path to the class-name YAML file, see [Class-Name YAML](#class-name-yaml). | filesystem path | Required |
 | `--images` | Directory of input images. | filesystem path | Required unless `--image` is used |
 | `--image` | Single input image. | filesystem path | Required unless `--images` is used |
