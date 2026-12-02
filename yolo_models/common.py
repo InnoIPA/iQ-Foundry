@@ -77,12 +77,41 @@ def require_qc_deps(family: str, need_hub: bool = True) -> None:
 # ----------------------------
 # Calibration loader
 # ----------------------------
+class PtTaskMismatch(ValueError):
+    """The task stored in a .pt is not the task qc was asked to build (see check_pt_task)."""
+
+
+def check_pt_task(model, task: str, supported: tuple[str, ...] | None = None) -> None:
+    """Stop when the task stored in an Ultralytics .pt is not the task that qc will build.
+
+    Without this a pose or segment .pt run with the default `--task detect` silently gives a
+    detect-only model. `model` is the loaded `YOLO(...)` object (its `.task` is detect, pose,
+    segment, classify or obb). `supported` lists the tasks the --type accepts, when it is not
+    every task.
+    """
+    pt_task = getattr(model, "task", None)
+    if pt_task is None or pt_task == task:
+        return
+    if supported is not None and pt_task not in supported:
+        raise PtTaskMismatch(
+            f"This .pt is a {pt_task} model, which this --type does not support "
+            f"(supported: {', '.join(supported)})."
+        )
+    note = " (the default when --task is not given)" if task == "detect" else ""
+    raise PtTaskMismatch(
+        f"This .pt is a {pt_task} model, but the task is {task}{note}. "
+        f"Re-run with --task {pt_task}."
+    )
+
+
 def load_calibration_images(
-    images_dir: str, input_hw: int, max_images: int = 200
+    images_dir: str, input_hw: int, max_images: int = 200, preprocess=None
 ) -> list[np.ndarray]:
     """
     Loads up to max_images from images_dir and returns NHWC float32 arrays in [0,1]:
       each element: [1,H,W,3]
+    By default each image is squashed to input_hw x input_hw; `preprocess(image_bgr, input_hw)`
+    replaces that (it must return the [1,H,W,3] array itself).
     """
     missing = [name for name, mod in (("numpy", np), ("Pillow", Image)) if mod is None]
     if missing:
@@ -100,10 +129,13 @@ def load_calibration_images(
         if not os.path.isfile(p):
             continue
         try:
-            im = Image.open(p).convert("RGB").resize((input_hw, input_hw))
+            im = Image.open(p).convert("RGB")
+            if preprocess is not None:
+                arr = preprocess(np.ascontiguousarray(np.array(im)[..., ::-1]), input_hw)
+            else:
+                arr = (np.array(im.resize((input_hw, input_hw))).astype(np.float32) / 255.0)[None, ...]
         except Exception:
             continue
-        arr = (np.array(im).astype(np.float32) / 255.0)[None, ...]  # [1,H,W,3]
         sample_inputs.append(arr)
 
     if not sample_inputs:
@@ -268,10 +300,12 @@ def qairt_graph_name(dlc_path: str) -> str:
 
 
 def write_qairt_calibration_inputs(
-    calib_dir: str, input_hw: int, max_calib: int, work_dir: str
+    calib_dir: str, input_hw: int, max_calib: int, work_dir: str, preprocess=None
 ) -> str:
     """Dump calibration images as float32 NHWC .raw files and list them."""
-    samples = load_calibration_images(calib_dir, input_hw, max_images=max_calib)
+    samples = load_calibration_images(
+        calib_dir, input_hw, max_images=max_calib, preprocess=preprocess
+    )
     if not samples:
         raise RuntimeError(f"No calibration images found in {calib_dir}")
     raw_dir = os.path.join(work_dir, "calib")
@@ -287,14 +321,16 @@ def write_qairt_calibration_inputs(
     return list_path
 
 
-def export_traced_model_to_onnx(pt_model, input_shape, onnx_path: str) -> None:
+def export_traced_model_to_onnx(
+    pt_model, input_shape, onnx_path: str, output_names=("boxes", "scores")
+) -> None:
     """Export the traced wrapper to ONNX with fixed shapes and named outputs."""
     assert torch is not None
     dummy = torch.zeros(input_shape, dtype=torch.float32)
     kwargs = {
         "opset_version": QAIRT_ONNX_OPSET,
         "input_names": ["image"],
-        "output_names": ["boxes", "scores"],
+        "output_names": list(output_names),
         "dynamic_axes": None,
         "do_constant_folding": True,
     }
